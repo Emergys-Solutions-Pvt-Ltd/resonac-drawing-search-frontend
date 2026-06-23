@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Download, Share2, FileWarning } from 'lucide-react';
+import { ArrowLeft, Download, Share2, FileWarning, Loader2 } from 'lucide-react';
 import PdfPreview from '../../../components/preview/PdfPreview';
 import CadPreview from '../../../components/preview/CadPreview';
-import { MOCK_FILES } from '../../../utils/mockFiles';
+import { getMockFiles, type MockFile } from '../../../utils/apiService';
 import './DocumentDetails.css';
 
 const DocumentDetails: React.FC = () => {
@@ -11,7 +11,65 @@ const DocumentDetails: React.FC = () => {
   const navigate = useNavigate();
 
   const docId = Number(id);
-  const doc = MOCK_FILES.find(f => f.id === docId);
+  const [doc, setDoc] = useState<MockFile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const fetchDoc = async () => {
+      try {
+        setLoading(true);
+        const files = await getMockFiles();
+        if (active) {
+          const found = files.find(f => f.id === docId);
+          setDoc(found || null);
+          setError(null);
+        }
+      } catch (err) {
+        if (active) {
+          setError('Failed to load document details.');
+          console.error(err);
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+    fetchDoc();
+    return () => {
+      active = false;
+    };
+  }, [docId]);
+
+  if (loading) {
+    return (
+      <div className="doc-details-container flex items-center justify-center" style={{ height: '70vh' }}>
+        <div className="card flex-col items-center gap-4 text-center" style={{ maxWidth: '400px', padding: '2rem' }}>
+          <Loader2 className="animate-spin text-primary" size={48} />
+          <p className="font-semibold text-base">Loading document details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="doc-details-container flex items-center justify-center" style={{ height: '70vh' }}>
+        <div className="card flex-col items-center gap-4 text-center" style={{ maxWidth: '400px', padding: '2rem' }}>
+          <FileWarning size={48} style={{ color: '#ef4444' }} />
+          <div>
+            <h2 className="text-xl font-bold">Error</h2>
+            <p className="text-muted mt-2">{error}</p>
+          </div>
+          <button className="btn btn-primary w-full" onClick={() => navigate('/files')}>
+            Back to Files
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!doc) {
     return (

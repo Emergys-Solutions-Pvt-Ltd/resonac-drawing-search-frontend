@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   FileText, 
   Eye, 
@@ -12,10 +12,11 @@ import {
   ChevronRight, 
   ChevronsLeft, 
   ChevronsRight, 
-  AlertCircle 
+  AlertCircle,
+  Loader2
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { MOCK_FILES, type MockFile } from '../../../utils/mockFiles';
+import { getMockFiles, type MockFile } from '../../../utils/apiService';
 import './DocumentList.css';
 
 interface ColumnConfig {
@@ -41,6 +42,11 @@ const ALL_COLUMNS: ColumnConfig[] = [
 const DocumentList: React.FC = () => {
   const navigate = useNavigate();
 
+  // Network Fetch State
+  const [files, setFiles] = useState<MockFile[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
   const [formatFilter, setFormatFilter] = useState('All');
@@ -61,10 +67,38 @@ const DocumentList: React.FC = () => {
     ALL_COLUMNS.map(c => c.key)
   );
 
+  // Fetch data on mount
+  useEffect(() => {
+    let active = true;
+    const fetchFiles = async () => {
+      try {
+        setLoading(true);
+        const data = await getMockFiles();
+        if (active) {
+          setFiles(data);
+          setError(null);
+        }
+      } catch (err) {
+        if (active) {
+          setError('Failed to load documents.');
+          console.error(err);
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+    fetchFiles();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // Dynamic filter values
   const uniqueBuildings = useMemo(() => {
-    return Array.from(new Set(MOCK_FILES.map(f => f.building).filter(Boolean))).sort();
-  }, []);
+    return Array.from(new Set(files.map(f => f.building).filter(Boolean))).sort();
+  }, [files]);
 
   const handleSort = (column: keyof MockFile) => {
     if (sortColumn === column) {
@@ -94,7 +128,7 @@ const DocumentList: React.FC = () => {
 
   // 1. Filter Logic
   const filteredFiles = useMemo(() => {
-    return MOCK_FILES.filter(file => {
+    return files.filter(file => {
       // Search match
       const searchLower = searchQuery.toLowerCase();
       const matchesSearch = 
@@ -120,7 +154,7 @@ const DocumentList: React.FC = () => {
 
       return matchesSearch && matchesFormat && matchesStatus && matchesBuilding;
     });
-  }, [searchQuery, formatFilter, statusFilter, buildingFilter]);
+  }, [files, searchQuery, formatFilter, statusFilter, buildingFilter]);
 
   // 2. Sort Logic
   const sortedFiles = useMemo(() => {
@@ -282,7 +316,20 @@ const DocumentList: React.FC = () => {
 
         {/* Table View */}
         <div style={{ overflowX: 'auto', flex: 1 }}>
-          {slicedFiles.length === 0 ? (
+          {loading ? (
+            <div className="no-results-container" style={{ minHeight: '300px' }}>
+              <Loader2 className="animate-spin text-primary" size={36} />
+              <p className="font-semibold text-base mt-2">Loading documents...</p>
+            </div>
+          ) : error ? (
+            <div className="no-results-container" style={{ minHeight: '300px' }}>
+              <AlertCircle size={36} style={{ color: '#ef4444' }} />
+              <p className="font-semibold text-base mt-2">{error}</p>
+              <button className="btn btn-primary" onClick={() => window.location.reload()} style={{ marginTop: '0.5rem' }}>
+                Retry
+              </button>
+            </div>
+          ) : slicedFiles.length === 0 ? (
             <div className="no-results-container">
               <AlertCircle size={36} style={{ opacity: 0.5 }} />
               <p className="font-semibold text-base">No matching drawings found</p>

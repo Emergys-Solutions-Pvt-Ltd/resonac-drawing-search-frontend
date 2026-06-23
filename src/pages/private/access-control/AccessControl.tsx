@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Users, 
   Shield, 
@@ -9,60 +9,53 @@ import {
   Check, 
   ShieldCheck, 
   UserCheck, 
-  AlertCircle 
+  AlertCircle,
+  Loader2
 } from 'lucide-react';
+import { getMockData, type User, type Permission } from '../../../utils/apiService';
 import './AccessControl.css';
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: 'Admin' | 'Engineer' | 'Viewer';
-  status: 'Active' | 'Inactive';
-  lastActive: string;
-  avatarColor: string;
-}
-
-interface Permission {
-  key: string;
-  name: string;
-  description: string;
-}
-
-const ALL_PERMISSIONS: Permission[] = [
-  { key: 'search', name: 'Search drawings', description: 'Search drawing documents by number, type, or title.' },
-  { key: 'view', name: 'View drawings', description: 'View full drawing details, version history, and previews.' },
-  { key: 'download', name: 'Download drawings', description: 'Download source files or PDFs for offline usage.' },
-  { key: 'manage_users', name: 'Manage Users', description: 'Add, modify roles, and change system access status for users.' },
-  { key: 'manage_metadata', name: 'Manage MetaData', description: 'Add, edit, or configure drawing building and equipment tags.' }
-];
-
-const ROLE_PERMISSIONS: Record<'Admin' | 'Engineer' | 'Viewer', string[]> = {
-  Admin: ['search', 'view', 'download', 'manage_users', 'manage_metadata'],
-  Engineer: ['search', 'view', 'download'],
-  Viewer: ['search', 'view']
-};
-
-const INITIAL_USERS: User[] = [
-  { id: '1', name: 'Alice Smith', email: 'alice.smith@resonac.com', role: 'Admin', status: 'Active', lastActive: 'Just now', avatarColor: '#8b5cf6' },
-  { id: '2', name: 'Bob Johnson', email: 'bob.johnson@resonac.com', role: 'Engineer', status: 'Active', lastActive: '2 hours ago', avatarColor: '#0ea5e9' },
-  { id: '3', name: 'Charlie Brown', email: 'charlie.brown@resonac.com', role: 'Viewer', status: 'Active', lastActive: 'Yesterday', avatarColor: '#64748b' },
-  { id: '4', name: 'Diana Prince', email: 'diana.prince@resonac.com', role: 'Engineer', status: 'Inactive', lastActive: '3 days ago', avatarColor: '#0ea5e9' },
-  { id: '5', name: 'Evan Wright', email: 'evan.wright@resonac.com', role: 'Viewer', status: 'Active', lastActive: '5 hours ago', avatarColor: '#64748b' },
-  { id: '6', name: 'Fiona Gallagher', email: 'fiona.g@resonac.com', role: 'Engineer', status: 'Active', lastActive: '10 minutes ago', avatarColor: '#0ea5e9' },
-];
-
-const ROLE_DESCRIPTIONS: Record<'Admin' | 'Engineer' | 'Viewer', string> = {
-  Admin: 'Full access to view, download, manage users, and configure drawing metadata.',
-  Engineer: 'Access to search, view details, and download drawing assets. No management rights.',
-  Viewer: 'Read-only access to search and view drawing details. Download disabled.'
-};
 
 const AVATAR_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#0ea5e9', '#ec4899', '#f43f5e'];
 
 const AccessControl: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'users' | 'roles'>('users');
-  const [users, setUsers] = useState<User[]>(INITIAL_USERS);
+  const [users, setUsers] = useState<User[]>([]);
+  const [allPermissions, setAllPermissions] = useState<Permission[]>([]);
+  const [rolePermissions, setRolePermissions] = useState<Record<string, string[]>>({});
+  const [roleDescriptions, setRoleDescriptions] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Fetch access control data on mount
+  useEffect(() => {
+    let active = true;
+    const fetchAccessData = async () => {
+      try {
+        setLoading(true);
+        const data = await getMockData();
+        if (active) {
+          setUsers(data.users);
+          setAllPermissions(data.permissions);
+          setRolePermissions(data.rolePermissions);
+          setRoleDescriptions(data.roleDescriptions);
+          setError(null);
+        }
+      } catch (err) {
+        if (active) {
+          setError('Failed to load access control data.');
+          console.error(err);
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+    fetchAccessData();
+    return () => {
+      active = false;
+    };
+  }, []);
   
   // Search and Filter state
   const [searchQuery, setSearchQuery] = useState('');
@@ -197,7 +190,24 @@ const AccessControl: React.FC = () => {
       </div>
 
       <div className="tab-content">
-        {activeTab === 'users' ? (
+        {loading ? (
+          <div className="card flex items-center justify-center" style={{ minHeight: '300px', width: '100%' }}>
+            <div className="flex-col items-center gap-2 text-center" style={{ display: 'flex', flexDirection: 'column' }}>
+              <Loader2 className="animate-spin text-primary mx-auto" size={36} />
+              <p className="font-semibold text-base mt-2">Loading access control settings...</p>
+            </div>
+          </div>
+        ) : error ? (
+          <div className="card flex items-center justify-center" style={{ minHeight: '300px', width: '100%' }}>
+            <div className="flex-col items-center gap-2 text-center" style={{ display: 'flex', flexDirection: 'column' }}>
+              <AlertCircle size={36} style={{ color: '#ef4444' }} />
+              <p className="font-semibold text-base mt-2">{error}</p>
+              <button className="btn btn-primary mt-4" onClick={() => window.location.reload()}>
+                Retry
+              </button>
+            </div>
+          </div>
+        ) : activeTab === 'users' ? (
           <div className="flex-col gap-4">
             {/* Stats Row */}
             <div className="stats-summary-grid">
@@ -381,8 +391,8 @@ const AccessControl: React.FC = () => {
           /* Roles & Permissions Tab */
           <div className="roles-grid">
             {(['Admin', 'Engineer', 'Viewer'] as const).map(roleName => {
-              const assignedPermissions = ROLE_PERMISSIONS[roleName];
-              const desc = ROLE_DESCRIPTIONS[roleName];
+              const assignedPermissions = rolePermissions[roleName] || [];
+              const desc = roleDescriptions[roleName] || '';
               const assignedCount = users.filter(u => u.role === roleName).length;
 
               return (
@@ -402,7 +412,7 @@ const AccessControl: React.FC = () => {
                   <div className="permissions-section">
                     <span className="permissions-title">System Permissions</span>
                     <div className="permission-list">
-                      {ALL_PERMISSIONS.map(permission => {
+                      {allPermissions.map(permission => {
                         const hasPermission = assignedPermissions.includes(permission.key);
                         return (
                           <div 
