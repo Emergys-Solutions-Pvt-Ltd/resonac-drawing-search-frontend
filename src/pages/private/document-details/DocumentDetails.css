@@ -48,3 +48,330 @@
   font-size: 1rem;
   color: var(--text-main);
 }
+
+/* Share Document Modal styles */
+.share-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(15, 23, 42, 0.4);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1100;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.share-modal-content {
+  position: relative;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 1.25rem; /* 20px matching mockup */
+  box-shadow: var(--shadow-lg);
+  width: 90%;
+  max-width: 520px;
+  padding: 1.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.share-modal-close-btn {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.share-modal-close-btn:hover {
+  background-color: var(--bg-surface-hover);
+  color: var(--text-main);
+}
+
+.share-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 2rem; /* Avoid overlap with absolute close button */
+}
+
+.share-modal-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.share-modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.share-header-action-btn {
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  padding: 0.25rem;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.share-header-action-btn:hover {
+  color: var(--text-main);
+  background-color: var(--bg-surface-hover);
+}
+
+.share-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Custom styled inputs */
+.share-input-box {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  background-color: var(--bg-surface);
+  transition: var(--transition);
+}
+
+.share-input-box:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.share-input-box.textarea-box {
+  align-items: flex-start;
+  padding-top: 0.75rem;
+}
+
+.share-input-icon {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.share-input-icon.align-self-start {
+  align-self: flex-start;
+  margin-top: 0.2rem;
+}
+
+.share-input-control {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  background: transparent !important;
+  width: 100% !important;
+  font-size: 0.95rem !important;
+  color: var(--text-main) !important;
+  font-family: var(--font-family);
+}
+
+.share-input-control.textarea-control {
+  resize: none !important;
+}
+
+.share-input-control::placeholder {
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+
+/* Generate Link Container */
+.share-generate-container {
+  display: flex;
+  justify-content: center;
+  margin: 0.25rem 0;
+}
+
+.share-btn-group {
+  display: flex;
+  align-items: center;
+}
+
+.share-btn-generate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: transparent;
+  border: 1px solid var(--primary);
+  color: var(--primary);
+  font-weight: 500;
+  font-size: 0.9rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.share-btn-generate:hover:not(:disabled) {
+  background-color: var(--primary-light);
+}
+
+.share-btn-generate.generating {
+  opacity: 0.7;
+}
+
+.share-btn-settings {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent;
+  border: 1px solid var(--primary);
+  border-left: none;
+  color: var(--primary);
+  padding: 0.5rem 0.75rem;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.share-btn-settings:hover {
+  background-color: var(--primary-light);
+}
+
+/* Link Share Card */
+.share-link-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.share-link-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.share-link-card {
+  background-color: var(--primary-light);
+  border-radius: var(--radius-md);
+  padding: 0.65rem 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  min-height: 48px;
+}
+
+.share-link-url {
+  font-size: 0.875rem;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.share-link-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: var(--transition);
+  flex-shrink: 0;
+}
+
+.share-link-copy-btn:hover {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--text-muted);
+}
+
+/* Footer Avatars */
+.share-users-footer {
+  display: flex;
+  align-items: center;
+  margin-top: 0.25rem;
+}
+
+.share-avatars-stack {
+  display: flex;
+  align-items: center;
+}
+
+.share-avatar-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: var(--bg-main);
+  border: 2px solid var(--bg-surface);
+  box-shadow: 0 0 0 1px var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  margin-left: -10px;
+  position: relative;
+  overflow: hidden;
+  transition: var(--transition);
+}
+
+.share-avatar-circle:first-child {
+  margin-left: 0;
+}
+
+.share-avatar-circle:hover {
+  transform: translateY(-2px);
+  z-index: 10;
+}
+
+.share-avatar-circle.photo-avatar {
+  background-color: transparent;
+}
+
+.share-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.share-avatar-more-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: var(--bg-surface);
+  border: 2px solid var(--bg-surface);
+  box-shadow: 0 0 0 1px var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  margin-left: -10px;
+  cursor: pointer;
+  transition: var(--transition);
+  position: relative;
+}
+
+.share-avatar-more-btn:hover {
+  background-color: var(--bg-surface-hover);
+  color: var(--text-main);
+  transform: translateY(-2px);
+  z-index: 10;
+}
