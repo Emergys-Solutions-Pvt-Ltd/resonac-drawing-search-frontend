@@ -11,7 +11,7 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  margin-top: 2rem;
+  margin-top: -1.5rem;
 }
 
 .search-title {
@@ -25,12 +25,12 @@
 .search-subtitle {
   color: var(--text-muted);
   font-size: 1.125rem;
-  margin-bottom: 2.5rem;
+  margin-bottom: 0.5rem;
 }
 
 .search-form {
   width: 100%;
-  max-width: 800px;
+  max-width: 1000px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -42,21 +42,33 @@
   width: 100%;
   display: flex;
   align-items: center;
+  gap: 0.75rem;
+}
+
+.search-input-container {
+  position: relative;
+  flex: 1;
 }
 
 .search-icon {
   position: absolute;
   left: 1.25rem;
+  top: 50%;
+  transform: translateY(-50%);
   color: var(--text-muted);
+  pointer-events: none;
+  z-index: 2;
 }
 
 .search-input {
   width: 100%;
-  padding: 1.25rem 1.25rem 1.25rem 3.5rem;
+  height: 3.75rem;
+  padding: 0 3.5rem 0 3.5rem;
   font-size: 1.25rem;
   border-radius: var(--radius-full);
   border: 2px solid var(--border-color);
   box-shadow: var(--shadow-md);
+  box-sizing: border-box;
 }
 
 .search-input:focus {
@@ -65,11 +77,103 @@
 }
 
 .search-btn {
-  position: absolute;
-  right: 0.5rem;
+  height: 3.75rem;
   border-radius: var(--radius-full);
-  padding: 0.75rem 1.5rem;
+  padding: 0 2.25rem;
   font-size: 1.125rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-md);
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+/* Tooltip styles */
+.search-tooltip-container {
+  position: absolute;
+  right: 1.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  z-index: 3;
+}
+
+.tooltip-icon {
+  color: var(--text-muted);
+  cursor: help;
+  transition: var(--transition);
+}
+
+.tooltip-icon:hover {
+  color: var(--primary);
+}
+
+.search-tooltip-content {
+  position: absolute;
+  bottom: calc(100% + 15px);
+  right: -0.5rem;
+  width: 260px;
+  padding: 1rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+  transform: translateY(10px);
+}
+
+.search-tooltip-content::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  right: 1.125rem;
+  border-width: 6px;
+  border-style: solid;
+  border-color: var(--border-color) transparent transparent transparent;
+}
+
+.search-tooltip-container:hover .search-tooltip-content {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.tooltip-title {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--text-main);
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 0.35rem;
+  margin-bottom: 0.25rem;
+}
+
+.tooltip-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+}
+
+.tooltip-pattern {
+  color: var(--text-muted);
+}
+
+.tooltip-code {
+  background-color: var(--bg-main);
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-sm);
+  color: var(--primary);
+  font-family: monospace;
+  font-weight: 600;
+  font-size: 0.775rem;
 }
 
 .advanced-toggle {
@@ -99,6 +203,46 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 1rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  text-align: left;
+}
+
+.form-group label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.95rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface);
+  color: var(--text-main);
+  box-sizing: border-box;
+}
+
+.filter-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.filter-btn-reset, .filter-btn-search {
+  padding: 0.625rem 1.25rem;
+  font-size: 0.95rem;
 }
 
 .dashboard-grid {
@@ -157,6 +301,7 @@
     opacity: 0;
     transform: translateY(-10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
