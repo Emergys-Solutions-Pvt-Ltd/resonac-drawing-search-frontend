@@ -12,7 +12,15 @@ import {
   AlertCircle,
   Loader2
 } from 'lucide-react';
-import { getMockData, type User, type Permission } from '../../../utils/apiService';
+import { 
+  getMockData, 
+  createUser, 
+  updateUser, 
+  deleteUser, 
+  updateRolePermissions,
+  type User, 
+  type Permission 
+} from '../../../utils/apiService';
 import './AccessControl.css';
 
 const AVATAR_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#0ea5e9', '#ec4899', '#f43f5e'];
@@ -42,7 +50,7 @@ const AccessControl: React.FC = () => {
         }
       } catch (err) {
         if (active) {
-          setError('Failed to load access control data.');
+          setError('Failed to load access control data from backend.');
           console.error(err);
         }
       } finally {
@@ -92,32 +100,51 @@ const AccessControl: React.FC = () => {
     });
   }, [users, searchQuery, roleFilter, statusFilter]);
 
-  // Action Handlers
-  const handleRoleChange = (userId: string, newRole: 'Admin' | 'Engineer' | 'Viewer') => {
+  // Action Handlers using REST API
+  const handleRoleChange = async (userId: string, newRole: 'Admin' | 'Engineer' | 'Viewer') => {
     setUsers(prevUsers => 
       prevUsers.map(user => 
         user.id === userId ? { ...user, role: newRole } : user
       )
     );
-  };
-
-  const handleStatusToggle = (userId: string) => {
-    setUsers(prevUsers => 
-      prevUsers.map(user => 
-        user.id === userId 
-          ? { ...user, status: user.status === 'Active' ? 'Inactive' : 'Active', lastActive: 'Just now' } 
-          : user
-      )
-    );
-  };
-
-  const handleDeleteUser = (userId: string) => {
-    if (window.confirm('Are you sure you want to remove this user?')) {
-      setUsers(prevUsers => prevUsers.filter(user => user.id !== userId));
+    try {
+      await updateUser(userId, { role: newRole });
+    } catch (err) {
+      console.error('Failed to update user role in backend:', err);
     }
   };
 
-  const handleAddUserSubmit = (e: React.FormEvent) => {
+  const handleStatusToggle = async (userId: string) => {
+    const userToUpdate = users.find(u => u.id === userId);
+    if (!userToUpdate) return;
+    const newStatus = userToUpdate.status === 'Active' ? 'Inactive' : 'Active';
+
+    setUsers(prevUsers => 
+      prevUsers.map(user => 
+        user.id === userId 
+          ? { ...user, status: newStatus, lastActive: 'Just now' } 
+          : user
+      )
+    );
+    try {
+      await updateUser(userId, { status: newStatus });
+    } catch (err) {
+      console.error('Failed to update user status in backend:', err);
+    }
+  };
+
+  const handleDeleteUser = async (userId: string) => {
+    if (window.confirm('Are you sure you want to remove this user?')) {
+      setUsers(prevUsers => prevUsers.filter(user => user.id !== userId));
+      try {
+        await deleteUser(userId);
+      } catch (err) {
+        console.error('Failed to delete user in backend:', err);
+      }
+    }
+  };
+
+  const handleAddUserSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
 
@@ -135,24 +162,47 @@ const AccessControl: React.FC = () => {
     }
 
     const randomColor = AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)];
-    const newUser: User = {
-      id: Date.now().toString(),
-      name: newUserName,
-      email: newUserEmail,
-      role: newUserRole,
-      status: newUserStatus,
-      lastActive: 'Never',
-      avatarColor: randomColor
-    };
-
-    setUsers(prev => [newUser, ...prev]);
     
-    // Reset Form
-    setNewUserName('');
-    setNewUserEmail('');
-    setNewUserRole('Viewer');
-    setNewUserStatus('Active');
-    setShowAddModal(false);
+    try {
+      const createdUser = await createUser({
+        name: newUserName,
+        email: newUserEmail,
+        role: newUserRole,
+        status: newUserStatus,
+        avatarColor: randomColor,
+        password: 'password123'
+      });
+
+      setUsers(prev => [createdUser, ...prev]);
+
+      // Reset Form
+      setNewUserName('');
+      setNewUserEmail('');
+      setNewUserRole('Viewer');
+      setNewUserStatus('Active');
+      setShowAddModal(false);
+    } catch (err: any) {
+      setFormError(err.message || 'Failed to create user in backend API.');
+    }
+  };
+
+  const handleTogglePermission = async (roleName: string, permKey: string) => {
+    const currentPerms = rolePermissions[roleName] || [];
+    const hasPerm = currentPerms.includes(permKey);
+    const updatedPerms = hasPerm
+      ? currentPerms.filter(k => k !== permKey)
+      : [...currentPerms, permKey];
+
+    setRolePermissions(prev => ({
+      ...prev,
+      [roleName]: updatedPerms
+    }));
+
+    try {
+      await updateRolePermissions(roleName, updatedPerms);
+    } catch (err) {
+      console.error(`Failed to update permissions for role ${roleName}:`, err);
+    }
   };
 
   const getInitials = (name: string) => {
@@ -418,6 +468,9 @@ const AccessControl: React.FC = () => {
                           <div 
                             key={permission.key} 
                             className={`permission-item ${hasPermission ? 'allowed' : 'denied'}`}
+                            onClick={() => handleTogglePermission(roleName, permission.key)}
+                            style={{ cursor: 'pointer' }}
+                            title="Click to toggle permission"
                           >
                             <div>
                               <div className="font-semibold text-xs">{permission.name}</div>
