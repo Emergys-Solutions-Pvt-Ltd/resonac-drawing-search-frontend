@@ -248,433 +248,530 @@ const CadPreview: React.FC<CadPreviewProps> = ({ url, fileName }) => {
       ctx.stroke();
     }
 
-    // Determine layout category
-    const isArchitectural = fileName.toLowerCase().includes('architectural') || 
-                            fileName.toLowerCase().includes('civil') || 
-                            fileName.toLowerCase().includes('condominium');
+    // Deterministic hash to generate unique drawing offsets per file
+    const getHash = (str: string) => {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = (hash << 5) - hash + str.charCodeAt(i);
+        hash |= 0;
+      }
+      return Math.abs(hash);
+    };
 
-    // Drawing Vectors
-    if (isArchitectural) {
-      // ARCHITECTURAL LAYOUT TEMPLATE
-      
-      // A. Outline Layer (Walls)
+    const fileSeed = getHash(fileName);
+    const fnLower = fileName.toLowerCase();
+
+    // Categorization logic
+    const isCivilDrainage = fnLower.startsWith('sd-') || fnLower.includes('drainage') || fnLower.includes('catch') || fnLower.includes('silt') || fnLower.includes('inlet') || fnLower.includes('trench') || fnLower.includes('rain_garden');
+    const isSanitarySewer = fnLower.startsWith('ss-') || fnLower.includes('sewer') || fnLower.includes('septic') || fnLower.includes('cleanout') || fnLower.includes('valve') || fnLower.includes('step') || fnLower.includes('grinder') || fnLower.includes('sand_filter');
+    const isStreetTraffic = fnLower.startsWith('st-') || fnLower.includes('street') || fnLower.includes('traffic') || fnLower.includes('light') || fnLower.includes('signal') || fnLower.includes('cabinet') || fnLower.includes('mailbox') || fnLower.includes('barricade') || fnLower.includes('driveway') || fnLower.includes('sidewalk') || fnLower.includes('curb');
+    const is3dVisualization = fnLower.includes('3d') || fnLower.includes('visualization') || fnLower.includes('condominium') || fnLower.includes('gas station') || fnLower.includes('airport') || fnLower.includes('aerial') || fnLower.includes('conference_room');
+    const isGeometricPrimitive = fnLower.includes('arc_') || fnLower.includes('circle_') || fnLower.includes('ellipse_') || fnLower.includes('line_') || fnLower.includes('point2d') || fnLower.includes('point3d') || fnLower.includes('polyline');
+    const isMechanicalComponent = fnLower.includes('pump') || fnLower.includes('wheel') || fnLower.includes('gripper') || fnLower.includes('shaft') || fnLower.includes('lever') || fnLower.includes('plate') || fnLower.includes('tray') || fnLower.includes('trolley') || fnLower.includes('robot') || fnLower.includes('gear') || fnLower.includes('casing') || fnLower.includes('mechanical');
+    const isArchitectural = fnLower.includes('architectural') || fnLower.includes('title_block') || fnLower.includes('building');
+
+    // Drawing Title Block helper
+    const drawStampBlock = (deptName: string, docTitleStr: string) => {
+      if (!isAnnVisible) return;
+      ctx.textAlign = 'left';
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 1 * zoom;
+      const stamp = worldToScreen(550, -650);
+      const w = 850 * (zoom / 10);
+      const h = 260 * (zoom / 10);
+
+      ctx.strokeRect(stamp.x, stamp.y, w, h);
+      ctx.font = `${Math.max(8, Math.round(9 * zoom))}px monospace`;
+      ctx.fillStyle = '#10b981';
+      ctx.fillText(`CLIENT: RESONAC CORP.`, stamp.x + 10 * zoom, stamp.y + 40 * zoom);
+      ctx.fillText(`DEPT: ${deptName}`, stamp.x + 10 * zoom, stamp.y + 90 * zoom);
+      ctx.fillText(`FILE: ${fileName}`, stamp.x + 10 * zoom, stamp.y + 140 * zoom);
+      ctx.fillText(`DWG TYPE: ${docTitleStr.substring(0, 30)}`, stamp.x + 10 * zoom, stamp.y + 190 * zoom);
+      ctx.fillText(`UNITS: ${fnLower.includes('imperial') ? 'IMPERIAL (FT-IN)' : 'METRIC (MM)'}`, stamp.x + 10 * zoom, stamp.y + 240 * zoom);
+    };
+
+    // Category 1: CIVIL & STORM DRAINAGE (SD-)
+    if (isCivilDrainage) {
+      const boxW = 800 + (fileSeed % 400);
+      const boxH = 600 + ((fileSeed >> 2) % 300);
+
       if (isOutlineVisible) {
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 2.5 * zoom;
-        ctx.lineJoin = 'miter';
-
-        // Outer Building Border
+        const p1 = worldToScreen(-boxW, -boxH);
+        const p2 = worldToScreen(boxW, -boxH);
+        const p3 = worldToScreen(boxW, boxH);
+        const p4 = worldToScreen(-boxW, boxH);
+        
         ctx.beginPath();
-        const p1 = worldToScreen(-1500, -1000);
-        const p2 = worldToScreen(1500, -1000);
-        const p3 = worldToScreen(1500, 1000);
-        const p4 = worldToScreen(-1500, 1000);
-        ctx.moveTo(p1.x, p1.y);
-        ctx.lineTo(p2.x, p2.y);
-        ctx.lineTo(p3.x, p3.y);
-        ctx.lineTo(p4.x, p4.y);
+        ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y);
         ctx.closePath();
         ctx.stroke();
 
-        // Inner walls (Rooms divider)
+        // Inner chamber box
+        const i1 = worldToScreen(-boxW + 150, -boxH + 150);
+        const i2 = worldToScreen(boxW - 150, -boxH + 150);
+        const i3 = worldToScreen(boxW - 150, boxH - 150);
+        const i4 = worldToScreen(-boxW + 150, boxH - 150);
         ctx.beginPath();
-        // Room 1 (Office)
-        const wallA1 = worldToScreen(-500, -1000);
-        const wallA2 = worldToScreen(-500, 300);
-        ctx.moveTo(wallA1.x, wallA1.y);
-        ctx.lineTo(wallA2.x, wallA2.y);
-        
-        // Room 2 (Conference)
-        const wallB1 = worldToScreen(500, 1000);
-        const wallB2 = worldToScreen(500, -200);
-        ctx.moveTo(wallB1.x, wallB1.y);
-        ctx.lineTo(wallB2.x, wallB2.y);
-
-        // Corridor Wall
-        const wallC1 = worldToScreen(-1500, 300);
-        const wallC2 = worldToScreen(-200, 300);
-        ctx.moveTo(wallC1.x, wallC1.y);
-        ctx.lineTo(wallC2.x, wallC2.y);
-
-        const wallD1 = worldToScreen(200, -200);
-        const wallD2 = worldToScreen(1500, -200);
-        ctx.moveTo(wallD1.x, wallD1.y);
-        ctx.lineTo(wallD2.x, wallD2.y);
+        ctx.moveTo(i1.x, i1.y); ctx.lineTo(i2.x, i2.y); ctx.lineTo(i3.x, i3.y); ctx.lineTo(i4.x, i4.y);
+        ctx.closePath();
         ctx.stroke();
 
-        // Door Swings (Arc representation)
-        ctx.strokeStyle = '#58a6ff';
-        ctx.lineWidth = 1 * zoom;
-        // Door 1 Office
-        const d1 = worldToScreen(-500, 100);
-        ctx.beginPath();
-        ctx.arc(d1.x, d1.y, 40 * zoom, 0, Math.PI / 2);
-        ctx.moveTo(d1.x, d1.y);
-        ctx.lineTo(d1.x, d1.y + 40 * zoom);
-        ctx.stroke();
-        
-        // Door 2 Conference
-        const d2 = worldToScreen(500, 0);
-        ctx.beginPath();
-        ctx.arc(d2.x, d2.y, 40 * zoom, Math.PI, Math.PI * 1.5);
-        ctx.moveTo(d2.x, d2.y);
-        ctx.lineTo(d2.x - 40 * zoom, d2.y);
-        ctx.stroke();
-      }
-
-      // B. HVAC Ducting Layer (Cyan paths)
-      if (isHvacVisible) {
-        ctx.strokeStyle = '#0ea5e9';
-        ctx.lineWidth = 4 * zoom;
-        ctx.lineCap = 'square';
-        
-        ctx.beginPath();
-        const hv1 = worldToScreen(-1200, 800);
-        const hv2 = worldToScreen(1200, 800);
-        ctx.moveTo(hv1.x, hv1.y);
-        ctx.lineTo(hv2.x, hv2.y);
-        
-        const hb1 = worldToScreen(-1000, 800);
-        const hb2 = worldToScreen(-1000, 0);
-        ctx.moveTo(hb1.x, hb1.y);
-        ctx.lineTo(hb2.x, hb2.y);
-
-        const hb3 = worldToScreen(800, 800);
-        const hb4 = worldToScreen(800, -400);
-        ctx.moveTo(hb3.x, hb3.y);
-        ctx.lineTo(hb4.x, hb4.y);
-        ctx.stroke();
-
-        // Diffusers (cyan boxes with cross)
-        ctx.fillStyle = '#0ea5e9';
-        ctx.lineWidth = 1.5 * zoom;
-        const diffusers = [
-          { x: -1000, y: 0 },
-          { x: 800, y: -400 },
-          { x: 0, y: 800 }
-        ];
-        diffusers.forEach(df => {
-          const pt = worldToScreen(df.x, df.y);
-          const sz = 16 * zoom;
-          ctx.strokeStyle = '#0ea5e9';
-          ctx.strokeRect(pt.x - sz/2, pt.y - sz/2, sz, sz);
-          ctx.beginPath();
-          ctx.moveTo(pt.x - sz/2, pt.y - sz/2);
-          ctx.lineTo(pt.x + sz/2, pt.y + sz/2);
-          ctx.moveTo(pt.x + sz/2, pt.y - sz/2);
-          ctx.lineTo(pt.x - sz/2, pt.y + sz/2);
-          ctx.stroke();
-        });
-      }
-
-      // C. Electrical Power Layer (Yellow lines & nodes)
-      if (isElectVisible) {
-        ctx.strokeStyle = '#eab308';
-        ctx.lineWidth = 1 * zoom;
-        ctx.setLineDash([4 * zoom, 4 * zoom]);
-        
-        // Outlets connection paths
-        ctx.beginPath();
-        const el1 = worldToScreen(-1400, -800);
-        const el2 = worldToScreen(-600, -800);
-        const el3 = worldToScreen(-600, 200);
-        ctx.moveTo(el1.x, el1.y);
-        ctx.lineTo(el2.x, el2.y);
-        ctx.lineTo(el3.x, el3.y);
-
-        const el4 = worldToScreen(1400, 800);
-        const el5 = worldToScreen(600, 800);
-        const el6 = worldToScreen(600, -100);
-        ctx.moveTo(el4.x, el4.y);
-        ctx.lineTo(el5.x, el5.y);
-        ctx.lineTo(el6.x, el6.y);
-        ctx.stroke();
-        ctx.setLineDash([]); // Reset dash
-
-        // Draw electrical symbols (circles with line)
-        ctx.fillStyle = '#eab308';
-        const powerPoints = [
-          { x: -1400, y: -800 },
-          { x: -600, y: -800 },
-          { x: -600, y: 200 },
-          { x: 1400, y: 800 },
-          { x: 600, y: 800 },
-          { x: 600, y: -100 }
-        ];
-        powerPoints.forEach(pp => {
-          const pt = worldToScreen(pp.x, pp.y);
-          const rad = 5 * zoom;
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, rad, 0, Math.PI * 2);
-          ctx.fill();
-          
-          ctx.lineWidth = 1.5 * zoom;
-          ctx.strokeStyle = '#eab308';
-          ctx.beginPath();
-          ctx.moveTo(pt.x - rad * 1.5, pt.y);
-          ctx.lineTo(pt.x + rad * 1.5, pt.y);
-          ctx.stroke();
-        });
-      }
-
-      // D. Text & Labels Layer (Green labels)
-      if (isAnnVisible) {
-        ctx.fillStyle = '#10b981';
-        ctx.font = `${Math.max(10, Math.round(14 * zoom))}px monospace`;
-        ctx.textAlign = 'center';
-
-        const labels = [
-          { name: 'MAIN OFFICE A', x: -1000, y: -300 },
-          { name: 'CONFERENCE ROOM B', x: 1000, y: 300 },
-          { name: 'CORRIDOR C', x: 0, y: 0 },
-          { name: 'BUILDING LOBBY', x: 0, y: -800 }
-        ];
-
-        labels.forEach(lb => {
-          const pt = worldToScreen(lb.x, lb.y);
-          ctx.fillText(lb.name, pt.x, pt.y);
-        });
-
-        // Drawing stamp block bottom right
-        ctx.textAlign = 'left';
-        ctx.strokeStyle = '#10b981';
-        ctx.lineWidth = 1 * zoom;
-        const stamp = worldToScreen(800, -700);
-        const w = 600 * (zoom / 10);
-        const h = 250 * (zoom / 10);
-        
-        ctx.strokeRect(stamp.x, stamp.y, w, h);
-        ctx.font = `${Math.max(8, Math.round(10 * zoom))}px monospace`;
-        ctx.fillText('CLIENT: RESONAC CORP.', stamp.x + 10 * zoom, stamp.y + 40 * zoom);
-        ctx.fillText(`DWG NO: ${fileName.split('.')[0].toUpperCase()}`, stamp.x + 10 * zoom, stamp.y + 100 * zoom);
-        ctx.fillText('STATUS: ISSUED FOR APPROVAL', stamp.x + 10 * zoom, stamp.y + 160 * zoom);
-      }
-
-      // E. Dimensions Layer (Pink Dimension Marks)
-      if (isDimVisible) {
-        ctx.strokeStyle = '#ec4899';
-        ctx.fillStyle = '#ec4899';
-        ctx.lineWidth = 1 * zoom;
-        ctx.font = `${Math.max(9, Math.round(11 * zoom))}px monospace`;
-        ctx.textAlign = 'center';
-
-        // Dimension 1: Main Width (top)
-        const dimLeft = worldToScreen(-1500, 1150);
-        const dimRight = worldToScreen(1500, 1150);
-        
-        ctx.beginPath();
-        ctx.moveTo(dimLeft.x, dimLeft.y);
-        ctx.lineTo(dimRight.x, dimRight.y);
-        ctx.stroke();
-
-        // Tick marks
-        ctx.beginPath();
-        ctx.moveTo(dimLeft.x, dimLeft.y - 8 * zoom); ctx.lineTo(dimLeft.x, dimLeft.y + 8 * zoom);
-        ctx.moveTo(dimRight.x, dimRight.y - 8 * zoom); ctx.lineTo(dimRight.x, dimRight.y + 8 * zoom);
-        ctx.stroke();
-        
-        // Label
-        ctx.fillText("30.0 m (100.0')", (dimLeft.x + dimRight.x) / 2, dimLeft.y - 8 * zoom);
-
-        // Dimension 2: Main Height (left)
-        const dimTop = worldToScreen(-1650, 1000);
-        const dimBot = worldToScreen(-1650, -1000);
-
-        ctx.beginPath();
-        ctx.moveTo(dimTop.x, dimTop.y);
-        ctx.lineTo(dimBot.x, dimBot.y);
-        ctx.stroke();
-
-        // Tick marks
-        ctx.beginPath();
-        ctx.moveTo(dimTop.x - 8 * zoom, dimTop.y); ctx.lineTo(dimTop.x + 8 * zoom, dimTop.y);
-        ctx.moveTo(dimBot.x - 8 * zoom, dimBot.y); ctx.lineTo(dimBot.x + 8 * zoom, dimBot.y);
-        ctx.stroke();
-
-        // Label
-        ctx.save();
-        ctx.translate(dimTop.x - 10 * zoom, (dimTop.y + dimBot.y) / 2);
-        ctx.rotate(-Math.PI / 2);
-        ctx.fillText("20.0 m (65.6')", 0, 0);
-        ctx.restore();
-      }
-
-    } else {
-      // MECHANICAL / SCHEMATICS / BLOCKS TEMPLATE
-      
-      // A. Outline Layer
-      if (isOutlineVisible) {
-        ctx.strokeStyle = '#ffffff';
+        // Inflow / Outflow Pipes
         ctx.lineWidth = 2 * zoom;
+        const pipe1 = worldToScreen(-boxW - 300, 0);
+        const pipe2 = worldToScreen(-boxW, 0);
+        ctx.beginPath(); ctx.moveTo(pipe1.x, pipe1.y); ctx.lineTo(pipe2.x, pipe2.y); ctx.stroke();
 
-        // Draw mechanical gears/flange outline
-        const center = worldToScreen(0, 0);
-        
-        // Outer circular flange
-        ctx.beginPath();
-        ctx.arc(center.x, center.y, 180 * zoom, 0, Math.PI * 2);
-        ctx.stroke();
+        const pipe3 = worldToScreen(boxW, 0);
+        const pipe4 = worldToScreen(boxW + 300, 0);
+        ctx.beginPath(); ctx.moveTo(pipe3.x, pipe3.y); ctx.lineTo(pipe4.x, pipe4.y); ctx.stroke();
 
-        // Inner core
-        ctx.beginPath();
-        ctx.arc(center.x, center.y, 80 * zoom, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Mounting holes in circle flange (PCD)
-        ctx.strokeStyle = 'rgba(255,255,255,0.4)';
-        ctx.setLineDash([6 * zoom, 4 * zoom]);
-        ctx.beginPath();
-        ctx.arc(center.x, center.y, 130 * zoom, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Keyway details
-        ctx.strokeStyle = '#ffffff';
-        ctx.beginPath();
-        const kw1 = worldToScreen(-30, 74);
-        const kw2 = worldToScreen(-30, 100);
-        const kw3 = worldToScreen(30, 100);
-        const kw4 = worldToScreen(30, 74);
-        ctx.moveTo(kw1.x, kw1.y);
-        ctx.lineTo(kw2.x, kw2.y);
-        ctx.lineTo(kw3.x, kw3.y);
-        ctx.lineTo(kw4.x, kw4.y);
-        ctx.stroke();
-
-        // Outer notches/teeth (simplified gear notches)
-        ctx.lineWidth = 2.5 * zoom;
-        for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
-          const innerR = 180;
-          const outerR = 205;
-          const pt1 = worldToScreen(Math.cos(a - 0.1) * innerR, Math.sin(a - 0.1) * innerR);
-          const pt2 = worldToScreen(Math.cos(a - 0.05) * outerR, Math.sin(a - 0.05) * outerR);
-          const pt3 = worldToScreen(Math.cos(a + 0.05) * outerR, Math.sin(a + 0.05) * outerR);
-          const pt4 = worldToScreen(Math.cos(a + 0.1) * innerR, Math.sin(a + 0.1) * innerR);
-
-          ctx.beginPath();
-          ctx.moveTo(pt1.x, pt1.y);
-          ctx.lineTo(pt2.x, pt2.y);
-          ctx.lineTo(pt3.x, pt3.y);
-          ctx.lineTo(pt4.x, pt4.y);
-          ctx.stroke();
+        // Grate Bars
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+        for (let gx = -boxW + 200; gx <= boxW - 200; gx += 100) {
+          const gStart = worldToScreen(gx, -boxH + 180);
+          const gEnd = worldToScreen(gx, boxH - 180);
+          ctx.beginPath(); ctx.moveTo(gStart.x, gStart.y); ctx.lineTo(gEnd.x, gEnd.y); ctx.stroke();
         }
       }
 
-      // B. HVAC Layer (Fluid cooling tubes)
       if (isHvacVisible) {
         ctx.strokeStyle = '#0ea5e9';
-        ctx.lineWidth = 3 * zoom;
-        // Circular cooling channel
-        const center = worldToScreen(0, 0);
-        ctx.beginPath();
-        ctx.arc(center.x, center.y, 40 * zoom, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Feed line
-        ctx.beginPath();
-        const f1 = worldToScreen(-300, 0);
-        const f2 = worldToScreen(-40, 0);
-        ctx.moveTo(f1.x, f1.y);
-        ctx.lineTo(f2.x, f2.y);
-        ctx.stroke();
+        ctx.lineWidth = 2 * zoom;
+        // Water Flow Vectors
+        const arrow1 = worldToScreen(-boxW - 200, 0);
+        ctx.beginPath(); ctx.arc(arrow1.x, arrow1.y, 20 * zoom, 0, Math.PI * 2); ctx.stroke();
       }
 
-      // C. Electrical Layer (Circuit switch diagram)
       if (isElectVisible) {
         ctx.strokeStyle = '#eab308';
-        ctx.lineWidth = 1.5 * zoom;
-        
-        const base = worldToScreen(-250, -200);
-        const end = worldToScreen(250, -200);
-
-        ctx.beginPath();
-        ctx.moveTo(base.x, base.y);
-        ctx.lineTo(base.x + 100 * zoom, base.y);
-        
-        // Open switch representation
-        ctx.lineTo(base.x + 180 * zoom, base.y - 40 * zoom);
-        
-        ctx.moveTo(base.x + 200 * zoom, base.y);
-        ctx.lineTo(end.x, end.y);
-        ctx.stroke();
-
-        // Switch nodes
         ctx.fillStyle = '#eab308';
-        const node1 = worldToScreen(-150, -200);
-        const node2 = worldToScreen(-50, -200);
-        [node1, node2].forEach(n => {
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, 4 * zoom, 0, Math.PI * 2);
-          ctx.fill();
-        });
+        const sensorPt = worldToScreen(0, -boxH + 150);
+        ctx.beginPath(); ctx.arc(sensorPt.x, sensorPt.y, 6 * zoom, 0, Math.PI * 2); ctx.fill();
       }
 
-      // D. Text & Labels
       if (isAnnVisible) {
         ctx.fillStyle = '#10b981';
         ctx.font = `${Math.max(10, Math.round(13 * zoom))}px monospace`;
         ctx.textAlign = 'center';
-
-        const flangeCenter = worldToScreen(0, -250);
-        ctx.fillText('ROTATIONAL COUPLING FLANGE', flangeCenter.x, flangeCenter.y);
-        
-        const partLbl = worldToScreen(0, 150);
-        ctx.fillText('PART REF: RCN-9092', partLbl.x, partLbl.y);
-
-        // Stamp
-        ctx.textAlign = 'left';
-        ctx.strokeStyle = '#10b981';
-        ctx.lineWidth = 1 * zoom;
-        const stamp = worldToScreen(250, 250);
-        const w = 450 * (zoom / 10);
-        const h = 200 * (zoom / 10);
-        
-        ctx.strokeRect(stamp.x, stamp.y, w, h);
-        ctx.font = `${Math.max(8, Math.round(9 * zoom))}px monospace`;
-        ctx.fillText('DEPT: MECHANICAL DESIGN', stamp.x + 10 * zoom, stamp.y + 40 * zoom);
-        ctx.fillText(`FILE: ${fileName}`, stamp.x + 10 * zoom, stamp.y + 100 * zoom);
-        ctx.fillText('MATERIAL: SUS304 STAINLESS', stamp.x + 10 * zoom, stamp.y + 160 * zoom);
+        const titlePt = worldToScreen(0, boxH + 120);
+        ctx.fillText(fileName.toUpperCase().replace('.DWG', ''), titlePt.x, titlePt.y);
+        const detailPt = worldToScreen(0, 0);
+        ctx.fillText('SUMP CATCH BASIN & GRATE DETAIL', detailPt.x, detailPt.y);
+        drawStampBlock('CIVIL & STORM DRAINAGE', 'Storm Inlet & Silt Drain');
       }
 
-      // E. Dimensions Layer
       if (isDimVisible) {
-        ctx.strokeStyle = '#ec4899';
-        ctx.fillStyle = '#ec4899';
-        ctx.lineWidth = 1 * zoom;
-        ctx.font = `${Math.max(9, Math.round(11 * zoom))}px monospace`;
-        ctx.textAlign = 'left';
-
-        // Radial dimension line
-        const startPt = worldToScreen(0, 0);
-        const endPt = worldToScreen(Math.cos(Math.PI / 4) * 180, Math.sin(Math.PI / 4) * 180);
-        
-        ctx.beginPath();
-        ctx.moveTo(startPt.x, startPt.y);
-        ctx.lineTo(endPt.x, endPt.y);
-        ctx.stroke();
-
-        // Arrow tick on outer circle
-        ctx.beginPath();
-        ctx.arc(endPt.x, endPt.y, 4 * zoom, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillText('R 180.0 mm', endPt.x + 10 * zoom, endPt.y + 5 * zoom);
-
-        // Core Diameter Dimension
-        const coreLeft = worldToScreen(-80, -30);
-        const coreRight = worldToScreen(80, -30);
-        ctx.beginPath();
-        ctx.moveTo(coreLeft.x, coreLeft.y);
-        ctx.lineTo(coreRight.x, coreRight.y);
-        ctx.stroke();
-        
-        ctx.beginPath();
-        ctx.moveTo(coreLeft.x, coreLeft.y - 5 * zoom); ctx.lineTo(coreLeft.x, coreLeft.y + 5 * zoom);
-        ctx.moveTo(coreRight.x, coreRight.y - 5 * zoom); ctx.lineTo(coreRight.x, coreRight.y + 5 * zoom);
-        ctx.stroke();
-
+        ctx.strokeStyle = '#ec4899'; ctx.fillStyle = '#ec4899'; ctx.font = `${Math.max(9, Math.round(11 * zoom))}px monospace`;
+        const dLeft = worldToScreen(-boxW, boxH + 60); const dRight = worldToScreen(boxW, boxH + 60);
+        ctx.beginPath(); ctx.moveTo(dLeft.x, dLeft.y); ctx.lineTo(dRight.x, dRight.y); ctx.stroke();
         ctx.textAlign = 'center';
-        ctx.fillText('Ø 160.0 mm', (coreLeft.x + coreRight.x) / 2, coreLeft.y - 8 * zoom);
+        ctx.fillText(`W = ${(boxW * 2 / 10).toFixed(0)} mm`, (dLeft.x + dRight.x)/2, dLeft.y - 6 * zoom);
+      }
+    }
+    // Category 2: SANITARY SEWER (SS-)
+    else if (isSanitarySewer) {
+      const tankR = 600 + (fileSeed % 300);
+
+      if (isOutlineVisible) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2 * zoom;
+
+        if (fnLower.includes('panel') || fnLower.includes('electrical')) {
+          // Electrical Control Panel Box layout
+          const p1 = worldToScreen(-700, -800); const p2 = worldToScreen(700, -800);
+          const p3 = worldToScreen(700, 800); const p4 = worldToScreen(-700, 800);
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.closePath(); ctx.stroke();
+
+          // Internal relays & breakers
+          for (let ry = -500; ry <= 500; ry += 250) {
+            for (let rx = -500; rx <= 500; rx += 250) {
+              const rPt = worldToScreen(rx, ry);
+              ctx.strokeRect(rPt.x - 30 * zoom, rPt.y - 40 * zoom, 60 * zoom, 80 * zoom);
+            }
+          }
+        } else {
+          // Tank or Valve Structure
+          const center = worldToScreen(0, 0);
+          ctx.beginPath(); ctx.arc(center.x, center.y, tankR * (zoom / 10), 0, Math.PI * 2); ctx.stroke();
+
+          // Inner Chamber Divider
+          const cLeft = worldToScreen(-tankR, 0); const cRight = worldToScreen(tankR, 0);
+          ctx.beginPath(); ctx.moveTo(cLeft.x, cLeft.y); ctx.lineTo(cRight.x, cRight.y); ctx.stroke();
+
+          // Manhole risers
+          const mh1 = worldToScreen(-tankR / 2, 0); const mh2 = worldToScreen(tankR / 2, 0);
+          ctx.beginPath(); ctx.arc(mh1.x, mh1.y, 80 * (zoom / 10), 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(mh2.x, mh2.y, 80 * (zoom / 10), 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+
+      if (isHvacVisible) {
+        ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 3 * zoom;
+        const pIn = worldToScreen(-900, 0); const pOut = worldToScreen(900, 0);
+        ctx.beginPath(); ctx.moveTo(pIn.x, pIn.y); ctx.lineTo(pOut.x, pOut.y); ctx.stroke();
+      }
+
+      if (isElectVisible) {
+        ctx.strokeStyle = '#eab308'; ctx.fillStyle = '#eab308';
+        const float1 = worldToScreen(-300, -200); const float2 = worldToScreen(300, 200);
+        ctx.beginPath(); ctx.arc(float1.x, float1.y, 10 * zoom, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(float2.x, float2.y, 10 * zoom, 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (isAnnVisible) {
+        ctx.fillStyle = '#10b981'; ctx.font = `${Math.max(10, Math.round(13 * zoom))}px monospace`; ctx.textAlign = 'center';
+        const lbl = worldToScreen(0, -tankR - 100);
+        ctx.fillText(fileName.toUpperCase().replace('.DWG', ''), lbl.x, lbl.y);
+        drawStampBlock('SANITARY SEWER DEPT', 'Sewer System / Tank Detail');
+      }
+
+      if (isDimVisible) {
+        ctx.strokeStyle = '#ec4899'; ctx.fillStyle = '#ec4899'; ctx.font = `${Math.max(9, Math.round(11 * zoom))}px monospace`;
+        const pt1 = worldToScreen(-tankR, 0); const pt2 = worldToScreen(tankR, 0);
+        ctx.beginPath(); ctx.moveTo(pt1.x, pt1.y - 100 * zoom); ctx.lineTo(pt2.x, pt2.y - 100 * zoom); ctx.stroke();
+        ctx.textAlign = 'center'; ctx.fillText(`TANK DIA = ${(tankR * 2 / 10).toFixed(0)} mm`, (pt1.x + pt2.x)/2, pt1.y - 110 * zoom);
+      }
+    }
+    // Category 3: STREET, TRAFFIC & ROADWAY (ST-)
+    else if (isStreetTraffic) {
+      if (isOutlineVisible) {
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2 * zoom;
+
+        if (fnLower.includes('light') || fnLower.includes('pole') || fnLower.includes('lumin')) {
+          // Street Light Pole & Mast Arm
+          const poleBase = worldToScreen(0, -900); const poleTop = worldToScreen(0, 700);
+          const mastArmEnd = worldToScreen(600, 850);
+          ctx.beginPath(); ctx.moveTo(poleBase.x, poleBase.y); ctx.lineTo(poleTop.x, poleTop.y); ctx.lineTo(mastArmEnd.x, mastArmEnd.y); ctx.stroke();
+
+          // Luminaire Fixture
+          ctx.strokeRect(mastArmEnd.x - 20 * zoom, mastArmEnd.y - 10 * zoom, 40 * zoom, 20 * zoom);
+
+          // Foundation Base
+          const f1 = worldToScreen(-150, -900); const f2 = worldToScreen(150, -900);
+          const f3 = worldToScreen(150, -1100); const f4 = worldToScreen(-150, -1100);
+          ctx.beginPath(); ctx.moveTo(f1.x, f1.y); ctx.lineTo(f2.x, f2.y); ctx.lineTo(f3.x, f3.y); ctx.lineTo(f4.x, f4.y); ctx.closePath(); ctx.stroke();
+        } else {
+          // Roadway / Sidewalk / Curb Cross Section
+          const r1 = worldToScreen(-1200, -200); const r2 = worldToScreen(-200, -200);
+          const r3 = worldToScreen(-200, 0); const r4 = worldToScreen(200, 200);
+          const r5 = worldToScreen(1200, 200);
+          ctx.beginPath(); ctx.moveTo(r1.x, r1.y); ctx.lineTo(r2.x, r2.y); ctx.lineTo(r3.x, r3.y); ctx.lineTo(r4.x, r4.y); ctx.lineTo(r5.x, r5.y); ctx.stroke();
+        }
+      }
+
+      if (isHvacVisible) {
+        ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 2 * zoom;
+        const cnd1 = worldToScreen(-100, -1000); const cnd2 = worldToScreen(400, -1000);
+        ctx.beginPath(); ctx.moveTo(cnd1.x, cnd1.y); ctx.lineTo(cnd2.x, cnd2.y); ctx.stroke();
+      }
+
+      if (isElectVisible) {
+        ctx.strokeStyle = '#eab308'; ctx.fillStyle = '#eab308';
+        const jbox = worldToScreen(200, -1000);
+        ctx.fillRect(jbox.x - 15 * zoom, jbox.y - 15 * zoom, 30 * zoom, 30 * zoom);
+      }
+
+      if (isAnnVisible) {
+        ctx.fillStyle = '#10b981'; ctx.font = `${Math.max(10, Math.round(13 * zoom))}px monospace`; ctx.textAlign = 'center';
+        const pLbl = worldToScreen(0, 950);
+        ctx.fillText(fileName.toUpperCase().replace('.DWG', ''), pLbl.x, pLbl.y);
+        drawStampBlock('STREET & TRAFFIC ENGINEERING', 'Roadway & Traffic Control');
+      }
+
+      if (isDimVisible) {
+        ctx.strokeStyle = '#ec4899'; ctx.fillStyle = '#ec4899'; ctx.font = `${Math.max(9, Math.round(11 * zoom))}px monospace`;
+        const hBot = worldToScreen(-80, -900); const hTop = worldToScreen(-80, 700);
+        ctx.beginPath(); ctx.moveTo(hBot.x, hBot.y); ctx.lineTo(hTop.x, hTop.y); ctx.stroke();
+        ctx.textAlign = 'right'; ctx.fillText('H = 8.5 m (28.0\')', hBot.x - 10 * zoom, (hBot.y + hTop.y)/2);
+      }
+    }
+    // Category 4: 3D & VISUALIZATION / SITE LAYOUT (Airport, Gas station, Condo, 3D)
+    else if (is3dVisualization) {
+      if (isOutlineVisible) {
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2 * zoom;
+
+        if (fnLower.includes('airport')) {
+          // Airport Runway & Taxiway Layout
+          const r1 = worldToScreen(-1600, -200); const r2 = worldToScreen(1600, -200);
+          const r3 = worldToScreen(1600, 200); const r4 = worldToScreen(-1600, 200);
+          ctx.beginPath(); ctx.moveTo(r1.x, r1.y); ctx.lineTo(r2.x, r2.y); ctx.lineTo(r3.x, r3.y); ctx.lineTo(r4.x, r4.y); ctx.closePath(); ctx.stroke();
+
+          // Centerline dashes
+          ctx.setLineDash([20 * zoom, 15 * zoom]);
+          const c1 = worldToScreen(-1500, 0); const c2 = worldToScreen(1500, 0);
+          ctx.beginPath(); ctx.moveTo(c1.x, c1.y); ctx.lineTo(c2.x, c2.y); ctx.stroke();
+          ctx.setLineDash([]);
+        } else if (fnLower.includes('gas station') || fnLower.includes('station')) {
+          // Gas Station Canopy & Pump Lanes
+          const c1 = worldToScreen(-1000, -600); const c2 = worldToScreen(1000, -600);
+          const c3 = worldToScreen(1000, 600); const c4 = worldToScreen(-1000, 600);
+          ctx.beginPath(); ctx.moveTo(c1.x, c1.y); ctx.lineTo(c2.x, c2.y); ctx.lineTo(c3.x, c3.y); ctx.lineTo(c4.x, c4.y); ctx.closePath(); ctx.stroke();
+
+          // Fuel Pump Islands
+          const pP1 = worldToScreen(-500, -200); const pP2 = worldToScreen(500, -200);
+          const pP3 = worldToScreen(-500, 200); const pP4 = worldToScreen(500, 200);
+          [pP1, pP2, pP3, pP4].forEach(pt => {
+            ctx.strokeRect(pt.x - 60 * zoom, pt.y - 30 * zoom, 120 * zoom, 60 * zoom);
+          });
+        } else {
+          // 3D Wireframe Box / Isometric Structure
+          const iso1 = worldToScreen(0, 600); const iso2 = worldToScreen(800, 200);
+          const iso3 = worldToScreen(0, -200); const iso4 = worldToScreen(-800, 200);
+          ctx.beginPath(); ctx.moveTo(iso1.x, iso1.y); ctx.lineTo(iso2.x, iso2.y); ctx.lineTo(iso3.x, iso3.y); ctx.lineTo(iso4.x, iso4.y); ctx.closePath(); ctx.stroke();
+
+          const iso5 = worldToScreen(0, -800); const iso6 = worldToScreen(800, -1200);
+          const iso7 = worldToScreen(0, -1600); const iso8 = worldToScreen(-800, -1200);
+          ctx.beginPath(); ctx.moveTo(iso5.x, iso5.y); ctx.lineTo(iso6.x, iso6.y); ctx.lineTo(iso7.x, iso7.y); ctx.lineTo(iso8.x, iso8.y); ctx.closePath(); ctx.stroke();
+
+          // Vertical columns
+          [ [iso1, iso5], [iso2, iso6], [iso3, iso7], [iso4, iso8] ].forEach(([top, bot]) => {
+            ctx.beginPath(); ctx.moveTo(top.x, top.y); ctx.lineTo(bot.x, bot.y); ctx.stroke();
+          });
+        }
+      }
+
+      if (isHvacVisible) {
+        ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 2 * zoom;
+        const line1 = worldToScreen(-1200, 700); const line2 = worldToScreen(1200, 700);
+        ctx.beginPath(); ctx.moveTo(line1.x, line1.y); ctx.lineTo(line2.x, line2.y); ctx.stroke();
+      }
+
+      if (isElectVisible) {
+        ctx.strokeStyle = '#eab308'; ctx.fillStyle = '#eab308';
+        const light1 = worldToScreen(-800, 500); const light2 = worldToScreen(800, 500);
+        ctx.beginPath(); ctx.arc(light1.x, light1.y, 8 * zoom, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(light2.x, light2.y, 8 * zoom, 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (isAnnVisible) {
+        ctx.fillStyle = '#10b981'; ctx.font = `${Math.max(10, Math.round(13 * zoom))}px monospace`; ctx.textAlign = 'center';
+        const aPt = worldToScreen(0, 800);
+        ctx.fillText(fileName.toUpperCase().replace('.DWG', ''), aPt.x, aPt.y);
+        drawStampBlock('3D & VISUALIZATION SITE', 'Master Site & Rendering Plan');
+      }
+
+      if (isDimVisible) {
+        ctx.strokeStyle = '#ec4899'; ctx.fillStyle = '#ec4899'; ctx.font = `${Math.max(9, Math.round(11 * zoom))}px monospace`;
+        const s1 = worldToScreen(-1000, -700); const s2 = worldToScreen(1000, -700);
+        ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke();
+        ctx.textAlign = 'center'; ctx.fillText('SITE BOUNDARY = 200.0 m', (s1.x + s2.x)/2, s1.y - 10 * zoom);
+      }
+    }
+    // Category 5: GEOMETRIC PRIMITIVES (arc_, circle_, ellipse_, line_, point_, polyline_)
+    else if (isGeometricPrimitive) {
+      const primRad = 500 + (fileSeed % 300);
+
+      if (isOutlineVisible) {
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2 * zoom;
+
+        if (fnLower.includes('circle')) {
+          const center = worldToScreen(0, 0);
+          ctx.beginPath(); ctx.arc(center.x, center.y, primRad * (zoom / 10), 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(center.x, center.y, (primRad / 2) * (zoom / 10), 0, Math.PI * 2); ctx.stroke();
+        } else if (fnLower.includes('ellipse')) {
+          const center = worldToScreen(0, 0);
+          ctx.beginPath(); ctx.ellipse(center.x, center.y, primRad * (zoom / 10), (primRad / 2) * (zoom / 10), 0, 0, Math.PI * 2); ctx.stroke();
+        } else if (fnLower.includes('arc')) {
+          const center = worldToScreen(0, 0);
+          ctx.beginPath(); ctx.arc(center.x, center.y, primRad * (zoom / 10), Math.PI * 0.2, Math.PI * 1.4); ctx.stroke();
+        } else if (fnLower.includes('polyline') || fnLower.includes('line')) {
+          const p1 = worldToScreen(-600, -400); const p2 = worldToScreen(-200, 500);
+          const p3 = worldToScreen(300, 200); const p4 = worldToScreen(700, -300);
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.stroke();
+        } else {
+          // Point matrix
+          for (let px = -600; px <= 600; px += 300) {
+            for (let py = -400; py <= 400; py += 200) {
+              const pt = worldToScreen(px, py);
+              ctx.beginPath(); ctx.arc(pt.x, pt.y, 6 * zoom, 0, Math.PI * 2); ctx.stroke();
+            }
+          }
+        }
+      }
+
+      if (isHvacVisible) {
+        ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 1 * zoom;
+        const ax1 = worldToScreen(-800, 0); const ax2 = worldToScreen(800, 0);
+        ctx.beginPath(); ctx.moveTo(ax1.x, ax1.y); ctx.lineTo(ax2.x, ax2.y); ctx.stroke();
+      }
+
+      if (isElectVisible) {
+        ctx.strokeStyle = '#eab308'; ctx.fillStyle = '#eab308';
+        const nodePt = worldToScreen(0, 0);
+        ctx.beginPath(); ctx.arc(nodePt.x, nodePt.y, 8 * zoom, 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (isAnnVisible) {
+        ctx.fillStyle = '#10b981'; ctx.font = `${Math.max(10, Math.round(13 * zoom))}px monospace`; ctx.textAlign = 'center';
+        const pText = worldToScreen(0, 650);
+        ctx.fillText(`CAD TEST BENCH: ${fileName.toUpperCase()}`, pText.x, pText.y);
+        drawStampBlock('CAD GEOMETRY PRIMITIVES', 'Vector Entity Validation');
+      }
+
+      if (isDimVisible) {
+        ctx.strokeStyle = '#ec4899'; ctx.fillStyle = '#ec4899'; ctx.font = `${Math.max(9, Math.round(11 * zoom))}px monospace`;
+        const center = worldToScreen(0, 0); const radEnd = worldToScreen(primRad / 1.4, primRad / 1.4);
+        ctx.beginPath(); ctx.moveTo(center.x, center.y); ctx.lineTo(radEnd.x, radEnd.y); ctx.stroke();
+        ctx.textAlign = 'left'; ctx.fillText(`R = ${(primRad / 10).toFixed(1)} mm`, radEnd.x + 10 * zoom, radEnd.y);
+      }
+    }
+    // Category 6: MECHANICAL COMPONENTS (pump, shaft, wheel, gripper, lever, gear)
+    else if (isMechanicalComponent) {
+      if (isOutlineVisible) {
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2 * zoom;
+
+        if (fnLower.includes('shaft')) {
+          // Stepped Shaft cylinder drawing
+          const s1 = worldToScreen(-800, -200); const s2 = worldToScreen(-300, -300);
+          const s3 = worldToScreen(300, -300); const s4 = worldToScreen(800, -200);
+          const s5 = worldToScreen(800, 200); const s6 = worldToScreen(300, 300);
+          const s7 = worldToScreen(-300, 300); const s8 = worldToScreen(-800, 200);
+
+          ctx.beginPath();
+          ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.lineTo(s3.x, s3.y); ctx.lineTo(s4.x, s4.y);
+          ctx.lineTo(s5.x, s5.y); ctx.lineTo(s6.x, s6.y); ctx.lineTo(s7.x, s7.y); ctx.lineTo(s8.x, s8.y);
+          ctx.closePath(); ctx.stroke();
+
+          // Keyway slot
+          const kw1 = worldToScreen(-100, -300); const kw2 = worldToScreen(100, -300);
+          const kw3 = worldToScreen(100, -220); const kw4 = worldToScreen(-100, -220);
+          ctx.beginPath(); ctx.moveTo(kw1.x, kw1.y); ctx.lineTo(kw2.x, kw2.y); ctx.lineTo(kw3.x, kw3.y); ctx.lineTo(kw4.x, kw4.y); ctx.closePath(); ctx.stroke();
+        } else {
+          // Gear / Flange / Wheel Component
+          const center = worldToScreen(0, 0);
+          ctx.beginPath(); ctx.arc(center.x, center.y, 220 * zoom, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(center.x, center.y, 100 * zoom, 0, Math.PI * 2); ctx.stroke();
+
+          // Teeth
+          const teethCount = 12 + (fileSeed % 6);
+          for (let i = 0; i < teethCount; i++) {
+            const angle = (i * 2 * Math.PI) / teethCount;
+            const tPt1 = worldToScreen(Math.cos(angle - 0.1) * 220, Math.sin(angle - 0.1) * 220);
+            const tPt2 = worldToScreen(Math.cos(angle) * 250, Math.sin(angle) * 250);
+            const tPt3 = worldToScreen(Math.cos(angle + 0.1) * 220, Math.sin(angle + 0.1) * 220);
+            ctx.beginPath(); ctx.moveTo(tPt1.x, tPt1.y); ctx.lineTo(tPt2.x, tPt2.y); ctx.lineTo(tPt3.x, tPt3.y); ctx.stroke();
+          }
+        }
+      }
+
+      if (isHvacVisible) {
+        ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 2 * zoom;
+        const center = worldToScreen(0, 0);
+        ctx.beginPath(); ctx.arc(center.x, center.y, 50 * zoom, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      if (isElectVisible) {
+        ctx.strokeStyle = '#eab308'; ctx.fillStyle = '#eab308';
+        const sensorPt = worldToScreen(250, 0);
+        ctx.beginPath(); ctx.arc(sensorPt.x, sensorPt.y, 6 * zoom, 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (isAnnVisible) {
+        ctx.fillStyle = '#10b981'; ctx.font = `${Math.max(10, Math.round(13 * zoom))}px monospace`; ctx.textAlign = 'center';
+        const mText = worldToScreen(0, 320);
+        ctx.fillText(fileName.toUpperCase().replace('.DWG', ''), mText.x, mText.y);
+        drawStampBlock('MECHANICAL DESIGN DEPT', 'Machine Element Component');
+      }
+
+      if (isDimVisible) {
+        ctx.strokeStyle = '#ec4899'; ctx.fillStyle = '#ec4899'; ctx.font = `${Math.max(9, Math.round(11 * zoom))}px monospace`;
+        const c1 = worldToScreen(-220, 0); const c2 = worldToScreen(220, 0);
+        ctx.beginPath(); ctx.moveTo(c1.x, c1.y - 50 * zoom); ctx.lineTo(c2.x, c2.y - 50 * zoom); ctx.stroke();
+        ctx.textAlign = 'center'; ctx.fillText('OD = 440.0 mm', (c1.x + c2.x)/2, c1.y - 60 * zoom);
+      }
+    }
+    // Category 7: ARCHITECTURAL PLAN (Architectural, Title Block, Floor Plan)
+    else if (isArchitectural) {
+      if (isOutlineVisible) {
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5 * zoom;
+        const p1 = worldToScreen(-1500, -1000); const p2 = worldToScreen(1500, -1000);
+        const p3 = worldToScreen(1500, 1000); const p4 = worldToScreen(-1500, 1000);
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.closePath(); ctx.stroke();
+
+        // Inner walls
+        const wallA1 = worldToScreen(-500, -1000); const wallA2 = worldToScreen(-500, 300);
+        ctx.beginPath(); ctx.moveTo(wallA1.x, wallA1.y); ctx.lineTo(wallA2.x, wallA2.y); ctx.stroke();
+
+        const wallB1 = worldToScreen(500, 1000); const wallB2 = worldToScreen(500, -200);
+        ctx.beginPath(); ctx.moveTo(wallB1.x, wallB1.y); ctx.lineTo(wallB2.x, wallB2.y); ctx.stroke();
+      }
+
+      if (isHvacVisible) {
+        ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 3 * zoom;
+        const h1 = worldToScreen(-1200, 800); const h2 = worldToScreen(1200, 800);
+        ctx.beginPath(); ctx.moveTo(h1.x, h1.y); ctx.lineTo(h2.x, h2.y); ctx.stroke();
+      }
+
+      if (isElectVisible) {
+        ctx.strokeStyle = '#eab308'; ctx.fillStyle = '#eab308';
+        const el1 = worldToScreen(-1000, -800); const el2 = worldToScreen(1000, 800);
+        ctx.beginPath(); ctx.arc(el1.x, el1.y, 6 * zoom, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(el2.x, el2.y, 6 * zoom, 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (isAnnVisible) {
+        ctx.fillStyle = '#10b981'; ctx.font = `${Math.max(10, Math.round(13 * zoom))}px monospace`; ctx.textAlign = 'center';
+        const aText = worldToScreen(0, -400);
+        ctx.fillText('MAIN OFFICE & CONFERENCE FLOOR PLAN', aText.x, aText.y);
+        drawStampBlock('ARCHITECTURAL DIVISION', 'Floor Plan & Structure');
+      }
+
+      if (isDimVisible) {
+        ctx.strokeStyle = '#ec4899'; ctx.fillStyle = '#ec4899'; ctx.font = `${Math.max(9, Math.round(11 * zoom))}px monospace`;
+        const d1 = worldToScreen(-1500, 1150); const d2 = worldToScreen(1500, 1150);
+        ctx.beginPath(); ctx.moveTo(d1.x, d1.y); ctx.lineTo(d2.x, d2.y); ctx.stroke();
+        ctx.textAlign = 'center'; ctx.fillText('30.0 m (100.0\')', (d1.x + d2.x)/2, d1.y - 8 * zoom);
+      }
+    }
+    // Category 8: SURVEY & TOPOGRAPHIC / DEFAULT FALLBACK
+    else {
+      if (isOutlineVisible) {
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5 * zoom;
+        // Wavy Contour Lines
+        for (let cY = -800; cY <= 800; cY += 300) {
+          ctx.beginPath();
+          for (let cX = -1400; cX <= 1400; cX += 100) {
+            const waveY = cY + Math.sin((cX + fileSeed) / 200) * 80;
+            const pt = worldToScreen(cX, waveY);
+            if (cX === -1400) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.stroke();
+        }
+
+        // Benchmark triangles
+        const bm1 = worldToScreen(-400, 200); const bm2 = worldToScreen(600, -300);
+        [bm1, bm2].forEach(bm => {
+          ctx.beginPath(); ctx.moveTo(bm.x, bm.y - 20 * zoom); ctx.lineTo(bm.x + 15 * zoom, bm.y + 10 * zoom); ctx.lineTo(bm.x - 15 * zoom, bm.y + 10 * zoom); ctx.closePath(); ctx.stroke();
+        });
+      }
+
+      if (isHvacVisible) {
+        ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 2 * zoom;
+        const bnd1 = worldToScreen(-1200, -900); const bnd2 = worldToScreen(1200, -900);
+        ctx.beginPath(); ctx.moveTo(bnd1.x, bnd1.y); ctx.lineTo(bnd2.x, bnd2.y); ctx.stroke();
+      }
+
+      if (isElectVisible) {
+        ctx.strokeStyle = '#eab308'; ctx.fillStyle = '#eab308';
+        const node1 = worldToScreen(-400, 200);
+        ctx.beginPath(); ctx.arc(node1.x, node1.y, 6 * zoom, 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (isAnnVisible) {
+        ctx.fillStyle = '#10b981'; ctx.font = `${Math.max(10, Math.round(13 * zoom))}px monospace`; ctx.textAlign = 'center';
+        const sText = worldToScreen(0, 950);
+        ctx.fillText(`SURVEY & SITE BOUNDARY MAP: ${fileName.toUpperCase()}`, sText.x, sText.y);
+        drawStampBlock('GEOSPATIAL & TOPOGRAPHY', 'Site Survey & Elevation Map');
+      }
+
+      if (isDimVisible) {
+        ctx.strokeStyle = '#ec4899'; ctx.fillStyle = '#ec4899'; ctx.font = `${Math.max(9, Math.round(11 * zoom))}px monospace`;
+        const bLeft = worldToScreen(-1200, -950); const bRight = worldToScreen(1200, -950);
+        ctx.beginPath(); ctx.moveTo(bLeft.x, bLeft.y); ctx.lineTo(bRight.x, bRight.y); ctx.stroke();
+        ctx.textAlign = 'center'; ctx.fillText('LOT BOUNDARY = 240.0 m', (bLeft.x + bRight.x)/2, bLeft.y - 8 * zoom);
       }
     }
 

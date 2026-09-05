@@ -42,9 +42,14 @@ const DocumentDetails: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Keywords State
-  const [newKeywordInput, setNewKeywordInput] = useState('');
-  const [isSavingKeyword, setIsSavingKeyword] = useState(false);
+  // Key-Value Annotations State
+  const [kvKeyInput, setKvKeyInput] = useState('');
+  const [kvValInput, setKvValInput] = useState('');
+  const [isSavingKV, setIsSavingKV] = useState(false);
+
+  // Tag Annotations State
+  const [newTagInput, setNewTagInput] = useState('');
+  const [isSavingTag, setIsSavingTag] = useState(false);
 
   // Share Dialog States
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
@@ -55,11 +60,16 @@ const DocumentDetails: React.FC = () => {
 
   const shareUrl = `https://app.resonac.com/filesearch/${doc?.document.toLowerCase() || docId}`;
 
-  const keywordsList = useMemo(() => {
-    if (!doc?.keywords) return [];
-    if (Array.isArray(doc.keywords)) return doc.keywords;
-    return doc.keywords.split(',').map((k: string) => k.trim()).filter(Boolean);
-  }, [doc?.keywords]);
+  const kvAnnotationsDict = useMemo<Record<string, string>>(() => {
+    if (!doc?.annotations_kv) return {};
+    return doc.annotations_kv;
+  }, [doc?.annotations_kv]);
+
+  const tagsList = useMemo<string[]>(() => {
+    if (!doc?.tags) return [];
+    if (Array.isArray(doc.tags)) return doc.tags;
+    return [];
+  }, [doc?.tags]);
 
   const handleCopyLink = async () => {
     try {
@@ -167,39 +177,73 @@ const DocumentDetails: React.FC = () => {
     }
   };
 
-  const handleAddKeyword = async (e: React.FormEvent) => {
+  const handleAddKVAnnotation = async (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = newKeywordInput.trim().replace(/^#/, '');
-    if (!trimmed || !doc) return;
+    const key = kvKeyInput.trim();
+    const val = kvValInput.trim();
+    if (!key || !val || !doc) return;
 
-    if (keywordsList.some(k => k.toLowerCase() === trimmed.toLowerCase())) {
-      setNewKeywordInput('');
-      return;
-    }
-
-    const updatedKeywords = [...keywordsList, trimmed].join(', ');
+    const updatedKV = { ...kvAnnotationsDict, [key]: val };
     try {
-      setIsSavingKeyword(true);
-      const updated = await updateDocument(doc.id, { keywords: updatedKeywords });
+      setIsSavingKV(true);
+      const updated = await updateDocument(doc.id, { annotations_kv: updatedKV });
       setDoc(updated);
-      setNewKeywordInput('');
+      setKvKeyInput('');
+      setKvValInput('');
     } catch (err) {
-      console.error('Failed to add keyword:', err);
-      alert('Failed to add keyword to document.');
+      console.error('Failed to add key-value annotation:', err);
+      alert('Failed to add Key-Value annotation to document.');
     } finally {
-      setIsSavingKeyword(false);
+      setIsSavingKV(false);
     }
   };
 
-  const handleRemoveKeyword = async (tagToRemove: string) => {
+  const handleRemoveKVAnnotation = async (keyToRemove: string) => {
     if (!doc) return;
-    const updatedKeywords = keywordsList.filter(k => k.toLowerCase() !== tagToRemove.toLowerCase()).join(', ');
+    const updatedKV = { ...kvAnnotationsDict };
+    delete updatedKV[keyToRemove];
     try {
-      const updated = await updateDocument(doc.id, { keywords: updatedKeywords });
+      const updated = await updateDocument(doc.id, { annotations_kv: updatedKV });
       setDoc(updated);
     } catch (err) {
-      console.error('Failed to remove keyword:', err);
-      alert('Failed to remove keyword from document.');
+      console.error('Failed to remove key-value annotation:', err);
+      alert('Failed to remove Key-Value annotation.');
+    }
+  };
+
+  const handleAddTagAnnotation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newTagInput.trim();
+    if (!trimmed || !doc) return;
+
+    if (tagsList.some(t => t.toLowerCase() === trimmed.toLowerCase())) {
+      setNewTagInput('');
+      return;
+    }
+
+    const updatedTags = [...tagsList, trimmed];
+    try {
+      setIsSavingTag(true);
+      const updated = await updateDocument(doc.id, { tags: updatedTags });
+      setDoc(updated);
+      setNewTagInput('');
+    } catch (err) {
+      console.error('Failed to add tag annotation:', err);
+      alert('Failed to add Tag annotation to document.');
+    } finally {
+      setIsSavingTag(false);
+    }
+  };
+
+  const handleRemoveTagAnnotation = async (tagToRemove: string) => {
+    if (!doc) return;
+    const updatedTags = tagsList.filter(t => t.toLowerCase() !== tagToRemove.toLowerCase());
+    try {
+      const updated = await updateDocument(doc.id, { tags: updatedTags });
+      setDoc(updated);
+    } catch (err) {
+      console.error('Failed to remove tag annotation:', err);
+      alert('Failed to remove Tag annotation from document.');
     }
   };
 
@@ -249,9 +293,12 @@ const DocumentDetails: React.FC = () => {
   }
 
   // Resolve assets path dynamically through Vite URL compiler
-  const assetUrl = doc.fileUrl || new URL(`../../../assets/${doc.fileName}`, import.meta.url).href;
+  const assetUrl = doc.fileUrl || new URL(`../../../assets/dwg_samples/${doc.fileName}`, import.meta.url).href;
   const isPdf = doc.fileName.toLowerCase().endsWith('.pdf');
-  const isCad = doc.fileName.toLowerCase().endsWith('.dwg') || doc.fileName.toLowerCase().endsWith('.dwf');
+  const isCad = doc.fileName.toLowerCase().endsWith('.dwg') || 
+                doc.fileName.toLowerCase().endsWith('.dwf') || 
+                doc.fileName.toLowerCase().endsWith('.dxf') || 
+                doc.fileName.toLowerCase().endsWith('.bak');
 
   return (
     <div className="doc-details-container">
@@ -334,43 +381,124 @@ const DocumentDetails: React.FC = () => {
             )}
           </div>
 
-          {/* Keywords & Tags Section */}
+          {/* Key-Value Pair Annotations Card */}
           <div className="keywords-card card" style={{ padding: '1.25rem' }}>
             <div className="keywords-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
               <div className="flex items-center gap-2">
                 <Tag size={20} className="text-primary" />
-                <h3 className="text-base font-semibold">Document Keywords & Search Tags</h3>
+                <h3 className="text-base font-semibold">Key-Value Pair Annotations</h3>
               </div>
-              <span className="text-xs text-muted font-medium">Indexed for global search</span>
+              <span className="text-xs text-muted font-medium">Custom design metadata attributes</span>
             </div>
 
-            {/* Input box to add new keyword */}
-            <form onSubmit={handleAddKeyword} style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+            {/* Input form to add new key-value pair */}
+            <form onSubmit={handleAddKVAnnotation} style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+              <input
+                type="text"
+                placeholder="Key (e.g. pressure)"
+                value={kvKeyInput}
+                onChange={(e) => setKvKeyInput(e.target.value)}
+                style={{ flex: 1, padding: '0.4rem 0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', background: 'var(--bg-surface)', fontSize: '0.85rem' }}
+              />
+              <input
+                type="text"
+                placeholder="Value (e.g. 150psi)"
+                value={kvValInput}
+                onChange={(e) => setKvValInput(e.target.value)}
+                style={{ flex: 1, padding: '0.4rem 0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', background: 'var(--bg-surface)', fontSize: '0.85rem' }}
+              />
+              <button 
+                type="submit" 
+                className="btn btn-primary" 
+                disabled={!kvKeyInput.trim() || !kvValInput.trim() || isSavingKV} 
+                style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.4rem 1rem', whiteSpace: 'nowrap' }}
+              >
+                {isSavingKV ? <Loader2 className="animate-spin" size={16} /> : <Plus size={16} />}
+                <span>Add KV</span>
+              </button>
+            </form>
+
+            {/* Key-Value Pair Chips Display */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+              {Object.keys(kvAnnotationsDict).length > 0 ? (
+                Object.entries(kvAnnotationsDict).map(([k, v]) => (
+                  <div
+                    key={k}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.4rem',
+                      padding: '0.35rem 0.75rem',
+                      borderRadius: 'var(--radius-md)',
+                      backgroundColor: 'rgba(59, 130, 246, 0.12)',
+                      color: '#2563eb',
+                      fontWeight: 600,
+                      fontSize: '0.85rem',
+                      border: '1px solid rgba(59, 130, 246, 0.25)'
+                    }}
+                  >
+                    <span><strong>{k}:</strong> {v}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveKVAnnotation(k)}
+                      title={`Remove annotation "${k}"`}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#2563eb',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        padding: '0'
+                      }}
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                ))
+              ) : (
+                <p className="text-muted text-xs italic">No key-value annotations added yet. (e.g. pressure: 150psi, material: Steel)</p>
+              )}
+            </div>
+          </div>
+
+          {/* Tags Annotations Section */}
+          <div className="keywords-card card" style={{ padding: '1.25rem' }}>
+            <div className="keywords-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+              <div className="flex items-center gap-2">
+                <Hash size={20} className="text-primary" />
+                <h3 className="text-base font-semibold">Tag Annotations</h3>
+              </div>
+              <span className="text-xs text-muted font-medium">e.g. block_c, step_control, Pressure Main Connection</span>
+            </div>
+
+            {/* Input box to add new Tag annotation */}
+            <form onSubmit={handleAddTagAnnotation} style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
               <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.5rem', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '0.4rem 0.75rem', backgroundColor: 'var(--bg-surface)' }}>
                 <Hash size={16} className="text-muted" />
                 <input
                   type="text"
-                  placeholder="Add search keyword or tag name (e.g. Piping, Assembly, Layout) and press Enter..."
-                  value={newKeywordInput}
-                  onChange={(e) => setNewKeywordInput(e.target.value)}
+                  placeholder="Add tag (e.g. block_c, step_control, Pressure Main Connection)..."
+                  value={newTagInput}
+                  onChange={(e) => setNewTagInput(e.target.value)}
                   style={{ width: '100%', border: 'none', outline: 'none', background: 'transparent', color: 'var(--text-main)', fontSize: '0.9rem' }}
                 />
               </div>
               <button 
                 type="submit" 
                 className="btn btn-primary" 
-                disabled={!newKeywordInput.trim() || isSavingKeyword} 
+                disabled={!newTagInput.trim() || isSavingTag} 
                 style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.4rem 1rem', whiteSpace: 'nowrap' }}
               >
-                {isSavingKeyword ? <Loader2 className="animate-spin" size={16} /> : <Plus size={16} />}
+                {isSavingTag ? <Loader2 className="animate-spin" size={16} /> : <Plus size={16} />}
                 <span>Add Tag</span>
               </button>
             </form>
 
-            {/* Tags Chips Display */}
+            {/* Tag Chips Display */}
             <div className="tags-container" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-              {keywordsList.length > 0 ? (
-                keywordsList.map((tag, idx) => (
+              {tagsList.length > 0 ? (
+                tagsList.map((tag, idx) => (
                   <div
                     key={`${tag}-${idx}`}
                     className="keyword-chip"
@@ -380,28 +508,26 @@ const DocumentDetails: React.FC = () => {
                       gap: '0.4rem',
                       padding: '0.35rem 0.75rem',
                       borderRadius: 'var(--radius-full)',
-                      backgroundColor: 'var(--primary-light)',
-                      color: 'var(--primary)',
+                      backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                      color: '#059669',
                       fontWeight: 600,
                       fontSize: '0.85rem',
-                      transition: 'all 0.2s ease'
+                      border: '1px solid rgba(16, 185, 129, 0.25)'
                     }}
                   >
                     <span>#{tag}</span>
                     <button
                       type="button"
-                      onClick={() => handleRemoveKeyword(tag)}
+                      onClick={() => handleRemoveTagAnnotation(tag)}
                       title={`Remove tag "${tag}"`}
                       style={{
                         border: 'none',
                         background: 'transparent',
-                        color: 'var(--primary)',
+                        color: '#059669',
                         cursor: 'pointer',
                         display: 'inline-flex',
                         alignItems: 'center',
-                        padding: '0',
-                        borderRadius: '50%',
-                        opacity: 0.8
+                        padding: '0'
                       }}
                     >
                       <X size={14} />
@@ -409,7 +535,7 @@ const DocumentDetails: React.FC = () => {
                   </div>
                 ))
               ) : (
-                <p className="text-muted text-xs italic">No keywords added yet. Add relevant tags above to improve search discoverability!</p>
+                <p className="text-muted text-xs italic">No tag annotations added yet. Add tags such as block_c, step_control, or Pressure Main Connection!</p>
               )}
             </div>
           </div>

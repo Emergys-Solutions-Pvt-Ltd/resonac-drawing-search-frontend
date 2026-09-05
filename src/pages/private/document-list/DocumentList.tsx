@@ -239,7 +239,10 @@ const DocumentList: React.FC = () => {
         file.drawing?.toLowerCase().includes(searchLower) ||
         file.user?.toLowerCase().includes(searchLower) ||
         file.building?.toLowerCase().includes(searchLower) ||
-        file.equipment?.toLowerCase().includes(searchLower)
+        file.equipment?.toLowerCase().includes(searchLower) ||
+        file.keywords?.toLowerCase().includes(searchLower) ||
+        file.tags?.some(t => t.toLowerCase().includes(searchLower)) ||
+        Object.entries(file.annotations_kv || {}).some(([k, v]) => k.toLowerCase().includes(searchLower) || v.toLowerCase().includes(searchLower))
       );
 
       let matchesFormat = true;
@@ -288,7 +291,7 @@ const DocumentList: React.FC = () => {
   }, [sortedFiles, activePage, rowsPerPage]);
 
   const getAssetUrl = (fileName: string) => {
-    return new URL(`../../../assets/${fileName}`, import.meta.url).href;
+    return new URL(`../../../assets/dwg_samples/${fileName}`, import.meta.url).href;
   };
 
   return (

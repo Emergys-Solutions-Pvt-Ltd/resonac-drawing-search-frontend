@@ -6,18 +6,20 @@ export interface MockFile {
   document: string;
   version: string;
   user: string;
-  building: string;
+  building?: string;
   drawing: string;
   title: string;
   sub1: string;
   sub2: string;
-  equipment: string;
+  equipment?: string;
   manufacturer?: string;
   disciplineCode?: string;
   costCenter?: string;
   wbs?: string;
   functionalLocation?: string;
   keywords?: string;
+  annotations_kv?: Record<string, string>;
+  tags?: string[];
   status: string;
   lastModified: string;
   fileName: string;
@@ -39,6 +41,7 @@ export interface DocumentFilterParams {
   functionalLocation?: string;
   equipmentNumber?: string;
   building?: string;
+  tag?: string;
   status?: string;
   format?: string;
 }
@@ -77,27 +80,14 @@ export interface MockData {
 
 export const API_BASE_URL = 'http://127.0.0.1:8000/api';
 
-// Fallback asset URL if offline
-const MOCK_DATA_URL = new URL('../assets/mockData.json', import.meta.url).href;
-
 /**
  * Authentication against Django REST API JWT endpoint.
  */
 export const loginUser = async (username: string, password: string): Promise<{ access: string; refresh: string; user: any }> => {
-  try {
-    const res = await networkService.post<{ access: string; refresh: string; user: any }>(
-      `${API_BASE_URL}/auth/token/`,
-      { username, password }
-    );
-    return res;
-  } catch (err) {
-    console.warn('Backend login failed, using fallback authentication:', err);
-    return {
-      access: 'dummy-jwt-access-token',
-      refresh: 'dummy-jwt-refresh-token',
-      user: { username, role: 'Admin' }
-    };
-  }
+  return await networkService.post<{ access: string; refresh: string; user: any }>(
+    `${API_BASE_URL}/auth/token/`,
+    { username, password }
+  );
 };
 
 /**
@@ -111,49 +101,31 @@ export const getCurrentUser = async (): Promise<User> => {
  * Fetches the complete dataset bundle from Django REST API backend.
  */
 export const getMockData = async (): Promise<MockData> => {
-  try {
-    return await networkService.get<MockData>(`${API_BASE_URL}/mock-data/`);
-  } catch (err) {
-    console.warn('Django API unavailable, using static dataset fallback:', err);
-    return networkService.get<MockData>(MOCK_DATA_URL);
-  }
+  return await networkService.get<MockData>(`${API_BASE_URL}/mock-data/`);
 };
 
 /**
  * Fetches documents from Django REST API with optional query parameters.
  */
 export const getDocuments = async (params?: DocumentFilterParams): Promise<MockFile[]> => {
-  try {
-    const queryParts: string[] = [];
-    if (params) {
-      Object.entries(params).forEach(([key, val]) => {
-        if (val && val !== 'All') {
-          queryParts.push(`${encodeURIComponent(key)}=${encodeURIComponent(val)}`);
-        }
-      });
-    }
-
-    const queryString = queryParts.length > 0 ? `?${queryParts.join('&')}` : '';
-    return await networkService.get<MockFile[]>(`${API_BASE_URL}/documents/${queryString}`);
-  } catch (err) {
-    console.warn('Backend /documents/ unavailable, falling back to mock dataset:', err);
-    return await getMockFiles();
+  const queryParts: string[] = [];
+  if (params) {
+    Object.entries(params).forEach(([key, val]) => {
+      if (val && val !== 'All') {
+        queryParts.push(`${encodeURIComponent(key)}=${encodeURIComponent(val)}`);
+      }
+    });
   }
+
+  const queryString = queryParts.length > 0 ? `?${queryParts.join('&')}` : '';
+  return await networkService.get<MockFile[]>(`${API_BASE_URL}/documents/${queryString}`);
 };
 
 /**
  * Fetches single document by ID from Django REST API backend.
  */
 export const getDocumentById = async (id: number): Promise<MockFile> => {
-  try {
-    return await networkService.get<MockFile>(`${API_BASE_URL}/documents/${id}/`);
-  } catch (err) {
-    console.warn(`Backend /documents/${id}/ unavailable, falling back to dataset:`, err);
-    const files = await getMockFiles();
-    const found = files.find(f => f.id === id);
-    if (!found) throw new Error('Document not found');
-    return found;
-  }
+  return await networkService.get<MockFile>(`${API_BASE_URL}/documents/${id}/`);
 };
 
 /**
@@ -181,12 +153,7 @@ export const deleteDocument = async (id: number): Promise<void> => {
  * Fetches users list from Django REST API backend.
  */
 export const getUsers = async (): Promise<User[]> => {
-  try {
-    return await networkService.get<User[]>(`${API_BASE_URL}/users/`);
-  } catch (err) {
-    console.warn('Backend /users/ unavailable, falling back to dataset:', err);
-    return await getMockUsers();
-  }
+  return await networkService.get<User[]>(`${API_BASE_URL}/users/`);
 };
 
 /**
@@ -232,17 +199,15 @@ export const updateRolePermissions = async (role: string, permissions: string[])
 };
 
 /**
- * Helper to fetch drawing files (backwards compatible).
+ * Helper to fetch drawing files directly from API backend.
  */
 export const getMockFiles = async (): Promise<MockFile[]> => {
-  const data = await getMockData();
-  return data.files;
+  return await getDocuments();
 };
 
 /**
- * Helper to fetch user profiles (backwards compatible).
+ * Helper to fetch user profiles directly from API backend.
  */
 export const getMockUsers = async (): Promise<User[]> => {
-  const data = await getMockData();
-  return data.users;
+  return await getUsers();
 };

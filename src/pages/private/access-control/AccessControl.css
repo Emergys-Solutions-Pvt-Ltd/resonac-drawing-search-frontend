@@ -178,12 +178,24 @@
   font-weight: 500;
 }
 
-.status-badge.active {
+.status-badge.active,
+.status-badge.approved {
   background-color: rgba(16, 185, 129, 0.1);
   color: #10b981;
 }
 
-.status-badge.inactive {
+.status-badge.draft {
+  background-color: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
+}
+
+.status-badge.pending {
+  background-color: rgba(139, 92, 246, 0.1);
+  color: #8b5cf6;
+}
+
+.status-badge.inactive,
+.status-badge.archived {
   background-color: rgba(239, 68, 68, 0.1);
   color: #ef4444;
 }
