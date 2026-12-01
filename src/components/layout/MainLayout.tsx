@@ -2,15 +2,18 @@ import React from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useTheme } from '../../context/ThemeContext';
 import { Moon, Sun, User, LogOut } from 'lucide-react';
-import { removeStorageItem } from '../../utils/localStorageService';
+import { getStorageItem, removeStorageItem } from '../../utils/localStorageService';
 import './MainLayout.css';
 
 const MainLayout: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  // Settings manage shared folders, which the API only allows for administrators
+  const isAdmin = getStorageItem<{ role?: string }>('current_user')?.role === 'Admin';
 
   const handleLogout = () => {
     removeStorageItem('auth_token');
+    removeStorageItem('current_user');
     navigate('/login');
   };
 
@@ -32,6 +35,11 @@ const MainLayout: React.FC = () => {
           <NavLink to="/access-control" className={({ isActive }) => isActive ? 'tab active' : 'tab'}>
             Access Control
           </NavLink>
+          {isAdmin && (
+            <NavLink to="/settings" className={({ isActive }) => isActive ? 'tab active' : 'tab'}>
+              Settings
+            </NavLink>
+          )}
         </nav>
 
         <div className="title-bar-right">
